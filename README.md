@@ -74,7 +74,3 @@ cd backend && npm run dev
 # Terminal 2
 cd frontend && npm run dev
 ```
-
-## License
-
-MIT
