@@ -2,6 +2,7 @@ import DailyLog from "../models/DailyLog.js";
 import User from "../models/User.js";
 import { getTodayString, getLastNDays, calculateStreak, aggregateLogs, getPagination } from "../utils/helpers.js";
 
+
 export const logProblem = async (req, res, next) => {
     try {
         const {
