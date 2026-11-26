@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { Code2, Eye, EyeOff, ArrowRight } from 'lucide-react';
@@ -33,12 +34,17 @@ export default function Login() {
       position: 'relative', overflow: 'hidden',
     }}>
       {/* Left panel */}
-      <div style={{
+      <div className="login-left" style={{
         flex: 1, display: 'flex', flexDirection: 'column',
         alignItems: 'center', justifyContent: 'center',
         padding: '40px 60px', position: 'relative',
       }}>
-        <div style={{ width: '100%', maxWidth: 400 }}>
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+          style={{ width: '100%', maxWidth: 400 }}
+        >
           {/* Logo */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 48 }}>
             <div style={{
@@ -121,7 +127,7 @@ export default function Login() {
               Create one
             </Link>
           </p>
-        </div>
+        </motion.div>
       </div>
 
       {/* Right panel — decorative */}
@@ -132,36 +138,44 @@ export default function Login() {
         alignItems: 'center', justifyContent: 'center',
         padding: 60,
       }}>
-        <div style={{ textAlign: 'center' }}>
-          <div style={{
-            fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--accent)',
-            marginBottom: 24, letterSpacing: '0.05em'
+        <div style={{ maxWidth: 380, width: '100%' }}>
+          <p style={{
+            fontFamily: 'var(--font-display)', fontSize: 20, lineHeight: 1.4,
+            color: 'var(--text-primary)', marginBottom: 28,
           }}>
-            // your stats at a glance
-          </div>
-          {[
-            { label: 'Problems Solved', value: '247', color: 'green' },
-            { label: 'Current Streak', value: '14d', color: 'yellow' },
-            { label: 'Topics Mastered', value: '8', color: 'accent' },
-          ].map(({ label, value, color }) => (
-            <div key={label} style={{
-              background: 'var(--bg-card)', border: '1px solid var(--border)',
-              borderRadius: 12, padding: '16px 24px', marginBottom: 12,
-              display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-              minWidth: 280,
+            "Streaks aren't about willpower — they're about making the next problem easier to start than to skip."
+          </p>
+          <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
+            <div style={{
+              display: 'flex', alignItems: 'center', gap: 7, padding: '10px 14px',
+              borderBottom: '1px solid var(--border)', background: 'var(--bg-card)',
             }}>
-              <span style={{ color: 'var(--text-secondary)', fontSize: 14 }}>{label}</span>
-              <span style={{
-                fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 22,
-                color: `var(--${color})`,
-              }}>{value}</span>
+              <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--red)', opacity: 0.55 }} />
+              <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--yellow)', opacity: 0.55 }} />
+              <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--green)', opacity: 0.55 }} />
+              <span style={{ marginLeft: 6, fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)' }}>
+                streak.log
+              </span>
             </div>
-          ))}
+            <div style={{ display: 'flex', padding: '18px 20px' }}>
+              {[
+                { label: 'Solved', value: '247', color: 'var(--accent)' },
+                { label: 'Streak', value: '14d', color: 'var(--yellow)' },
+                { label: 'Topics', value: '8', color: 'var(--green)' },
+              ].map(({ label, value, color }) => (
+                <div key={label} style={{ flex: 1, textAlign: 'center' }}>
+                  <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 24, color }}>{value}</div>
+                  <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 2 }}>{label}</div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
 
       <style>{`
         @media (min-width: 900px) { .login-right { display: flex !important; } }
+        @media (max-width: 480px) { .login-left { padding: 32px 22px !important; } }
       `}</style>
     </div>
   );

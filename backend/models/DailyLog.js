@@ -26,6 +26,8 @@ const dailyLogSchema = new mongoose.Schema(
         timeSpent: { type: Number, default: 0 },
         notes: { type: String, default: "" },
         isFavorite: { type: Boolean, default: false },
+        solution: { type: String, default: "" },
+        lastRevisedAt: { type: Date, default: null },
       },
     ],
     goalMet: { type: Boolean, default: false },

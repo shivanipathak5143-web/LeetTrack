@@ -40,8 +40,8 @@ function levelFor(count) {
 
 const LEVEL_COLORS = [
   'var(--bg-elevated)',
-  'rgba(215, 242, 76, 0.28)',
-  'rgba(215, 242, 76, 0.55)',
+  'rgba(20, 89, 82, 0.18)',
+  'rgba(20, 89, 82, 0.5)',
   'var(--accent)',
 ];
 

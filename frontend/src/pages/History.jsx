@@ -1,16 +1,15 @@
 import { useState, useEffect, useCallback } from 'react';
-import { getLogHistory, removeProblem } from '../api/logAPI';
+import { getLogHistory, removeProblem, updateLoggedProblem } from '../api/logAPI';
 import { useToast } from '../context/ToastContext';
 import { Link } from 'react-router-dom';
 import { Search, Trash2, Clock, Code2, ChevronDown, PlusCircle, Star, ExternalLink, FileText, Tag, Timer } from 'lucide-react';
-import { format } from 'date-fns';
 
 const DIFFS = ['All', 'Easy', 'Medium', 'Hard'];
 
 const diffColors = {
-  Easy: { bg: 'var(--green-dim)', color: 'var(--green)', border: 'rgba(74,222,154,0.3)' },
-  Medium: { bg: 'var(--yellow-dim)', color: 'var(--yellow)', border: 'rgba(242,184,76,0.3)' },
-  Hard: { bg: 'var(--red-dim)', color: 'var(--red)', border: 'rgba(242,105,76,0.3)' },
+  Easy: { bg: 'var(--green-dim)', color: 'var(--green)', border: 'rgba(63,107,52,0.3)' },
+  Medium: { bg: 'var(--yellow-dim)', color: 'var(--yellow)', border: 'rgba(160,106,12,0.3)' },
+  Hard: { bg: 'var(--red-dim)', color: 'var(--red)', border: 'rgba(161,58,52,0.3)' },
 };
 
 export default function History() {
@@ -19,8 +18,8 @@ export default function History() {
   const [search, setSearch] = useState('');
   const [diff, setDiff] = useState('All');
   const [expandedKey, setExpandedKey] = useState(null);
-  const [solutions, setSolutions] = useState({}); // local solution state per problem key
   const [editingSolution, setEditingSolution] = useState(null);
+  const [savingKey, setSavingKey] = useState(null);
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({});
   const toast = useToast();
@@ -53,10 +52,29 @@ export default function History() {
 
   const getProblemKey = (p) => `${p.date}-${p.titleSlug}`;
 
-  const handleSaveSolution = (key, value) => {
-    setSolutions(prev => ({ ...prev, [key]: value }));
-    setEditingSolution(null);
-    toast.success('Solution saved locally!');
+  const handleSaveSolution = async (p, value) => {
+    const key = getProblemKey(p);
+    setSavingKey(key);
+    try {
+      await updateLoggedProblem(p.date, p.titleSlug, { solution: value });
+      toast.success('Solution saved');
+      setEditingSolution(null);
+      fetchLogs();
+    } catch {
+      toast.error('Could not save — try again');
+    } finally {
+      setSavingKey(null);
+    }
+  };
+
+  const handleToggleFavorite = async (p) => {
+    try {
+      await updateLoggedProblem(p.date, p.titleSlug, { isFavorite: !p.isFavorite });
+      toast.success(p.isFavorite ? 'Removed from revision queue' : 'Added to revision queue');
+      fetchLogs();
+    } catch {
+      toast.error('Could not update — try again');
+    }
   };
 
   const allProblems = logs.flatMap(log =>
@@ -132,7 +150,7 @@ export default function History() {
             const key = getProblemKey(p);
             const isOpen = expandedKey === key;
             const dc = diffColors[p.difficulty] || {};
-            const solution = solutions[key] || p.solution || '';
+            const solution = p.solution || '';
             const isEditing = editingSolution === key;
 
             return (
@@ -189,7 +207,13 @@ export default function History() {
                     <span style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', fontSize: 11 }}>
                       {p.date}
                     </span>
-                    {p.isFavorite && <Star size={13} fill="var(--yellow)" color="var(--yellow)" />}
+                    <button
+                      onClick={(e) => { e.stopPropagation(); handleToggleFavorite(p); }}
+                      title={p.isFavorite ? 'Remove from revision queue' : 'Add to revision queue'}
+                      style={{ background: 'none', border: 'none', cursor: 'pointer', display: 'flex', padding: 2 }}
+                    >
+                      <Star size={14} fill={p.isFavorite ? 'var(--yellow)' : 'none'} color={p.isFavorite ? 'var(--yellow)' : 'var(--text-muted)'} />
+                    </button>
                     <ChevronDown
                       size={15}
                       color="var(--text-muted)"
@@ -208,7 +232,7 @@ export default function History() {
                       <InfoPill icon={<Timer size={11} />} label="Time" value={p.timeSpent ? `${p.timeSpent} min` : '—'} />
                       <InfoPill icon={<FileText size={11} />} label="Logged" value={p.date || '—'} />
                       {p.isFavorite && (
-                        <InfoPill icon={<Star size={11} fill="var(--yellow)" color="var(--yellow)" />} label="Saved" value="Favorite" />
+                        <InfoPill icon={<Star size={11} fill="var(--yellow)" color="var(--yellow)" />} label="Queued" value="For revision" />
                       )}
                     </div>
 
@@ -228,7 +252,8 @@ export default function History() {
                         {isEditing ? (
                           <SolutionEditor
                             initial={solution}
-                            onSave={(val) => handleSaveSolution(key, val)}
+                            saving={savingKey === key}
+                            onSave={(val) => handleSaveSolution(p, val)}
                             onCancel={() => setEditingSolution(null)}
                           />
                         ) : solution ? (
@@ -340,12 +365,12 @@ function InfoPill({ icon, label, value }) {
     }}>
       {icon}
       <span style={{ color: 'var(--text-muted)', opacity: 0.6 }}>{label}:</span>
-      <span style={{ color: 'var(--text-primary, #e0e0e0)' }}>{value}</span>
+      <span style={{ color: 'var(--text-primary)' }}>{value}</span>
     </div>
   );
 }
 
-function SolutionEditor({ initial, onSave, onCancel }) {
+function SolutionEditor({ initial, onSave, onCancel, saving }) {
   const [val, setVal] = useState(initial || '');
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -366,9 +391,10 @@ function SolutionEditor({ initial, onSave, onCancel }) {
         <button
           onClick={() => onSave(val)}
           className="btn btn-primary"
+          disabled={saving}
           style={{ fontSize: 13, padding: '7px 18px' }}
         >
-          Save Solution
+          {saving ? 'Saving...' : 'Save solution'}
         </button>
         <button
           onClick={onCancel}

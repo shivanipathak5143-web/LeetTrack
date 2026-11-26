@@ -1,20 +1,40 @@
-import { useLocation } from 'react-router-dom';
-import { Bell } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
+import { useState, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Bell, Menu } from 'lucide-react';
+import { getFavorites } from '../../api/logAPI';
 
 const titles = {
   '/dashboard': { title: 'Dashboard', sub: 'Your coding overview' },
   '/log': { title: 'Log Problem', sub: 'Track a solved problem' },
   '/history': { title: 'Problem History', sub: 'All your solved problems' },
+  '/revise': { title: 'Revise', sub: 'Your spaced revision queue' },
   '/stats': { title: 'Analytics', sub: 'Performance breakdown' },
   '/chat': { title: 'AI Mentor', sub: 'Personalized DSA guidance' },
   '/profile': { title: 'Profile', sub: 'Your account settings' },
 };
 
-export default function Navbar() {
+function daysSince(dateStr) {
+  return (Date.now() - new Date(dateStr).getTime()) / (1000 * 60 * 60 * 24);
+}
+
+export default function Navbar({ onMenuClick = () => {} }) {
   const { pathname } = useLocation();
-  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [dueCount, setDueCount] = useState(0);
   const info = titles[pathname] || { title: 'LeetTrack', sub: '' };
+
+  useEffect(() => {
+    let cancelled = false;
+    getFavorites()
+      .then(({ data }) => {
+        if (cancelled) return;
+        const favorites = data.data || [];
+        const due = favorites.filter(f => !f.lastRevisedAt || daysSince(f.lastRevisedAt) >= 7);
+        setDueCount(due.length);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [pathname]);
 
   return (
     <header style={{
@@ -23,28 +43,62 @@ export default function Navbar() {
       display: 'flex', alignItems: 'center',
       padding: '0 40px', gap: 16,
       position: 'sticky', top: 0, zIndex: 50,
-    }}>
-      <div style={{ flex: 1 }}>
-        <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 20, letterSpacing: '-0.01em' }}>
+    }}
+      className="app-navbar"
+    >
+      <button className="menu-btn" onClick={onMenuClick} aria-label="Open menu">
+        <Menu size={18} />
+      </button>
+
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <h1 style={{
+          fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 20, letterSpacing: '-0.01em',
+          whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+        }} key={pathname} className="animate-in">
           {info.title}
         </h1>
         {info.sub && (
-          <p style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)', marginTop: 1 }}>
+          <p style={{
+            fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)', marginTop: 1,
+            whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+          }} className="app-navbar-sub">
             {info.sub}
           </p>
         )}
       </div>
-      <button style={{
-        width: 38, height: 38, borderRadius: 8,
-        background: 'var(--bg-elevated)', border: '1px solid var(--border)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        cursor: 'pointer', color: 'var(--text-secondary)', transition: 'all 0.15s'
-      }}
-        onMouseOver={e => e.currentTarget.style.borderColor = 'var(--accent)'}
-        onMouseOut={e => e.currentTarget.style.borderColor = 'var(--border)'}
+      <button
+        onClick={() => navigate('/revise')}
+        title={dueCount > 0 ? `${dueCount} problem${dueCount === 1 ? '' : 's'} due for revision` : 'No problems due for revision'}
+        style={{
+          position: 'relative', width: 38, height: 38, borderRadius: 8, flexShrink: 0,
+          background: 'var(--bg-elevated)', border: '1px solid var(--border)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          cursor: 'pointer', color: 'var(--text-secondary)', transition: 'all 0.2s var(--ease-out)'
+        }}
+        onMouseOver={e => { e.currentTarget.style.borderColor = 'var(--accent)'; e.currentTarget.style.transform = 'scale(1.06)'; }}
+        onMouseOut={e => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.transform = 'scale(1)'; }}
       >
         <Bell size={15} />
+        {dueCount > 0 && (
+          <span style={{
+            position: 'absolute', top: -4, right: -4, minWidth: 16, height: 16,
+            borderRadius: 8, background: 'var(--red)', color: 'var(--accent-ink)',
+            fontSize: 10, fontWeight: 700, display: 'flex', alignItems: 'center',
+            justifyContent: 'center', padding: '0 4px', border: '2px solid var(--bg-surface)',
+            animation: 'popIn 0.3s var(--ease-out)',
+          }}>
+            {dueCount > 9 ? '9+' : dueCount}
+          </span>
+        )}
       </button>
+      <style>{`
+        @media (max-width: 768px) {
+          .app-navbar { padding: 0 16px; gap: 10px; }
+        }
+        @media (max-width: 420px) {
+          .app-navbar-sub { display: none; }
+        }
+      `}</style>
     </header>
   );
 }

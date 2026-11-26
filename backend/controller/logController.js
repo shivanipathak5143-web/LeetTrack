@@ -2,7 +2,6 @@ import DailyLog from "../models/DailyLog.js";
 import User from "../models/User.js";
 import { getTodayString, getLastNDays, calculateStreak, aggregateLogs, getPagination } from "../utils/helpers.js";
 
-
 export const logProblem = async (req, res, next) => {
     try {
         const {
@@ -324,6 +323,119 @@ export const getSummary = async (req, res, next) => {
   }
 };
  
+// ── UPDATE A LOGGED PROBLEM (favorite / solution / notes) ─
+export const updateLoggedProblem = async (req, res, next) => {
+  try {
+    const { date, titleSlug } = req.params;
+    const { isFavorite, solution, notes } = req.body;
+
+    const log = await DailyLog.findOne({ user: req.user._id, date });
+    if (!log) {
+      return res.status(404).json({
+        success: false,
+        error: "No log found for this date",
+        statusCode: 404,
+      });
+    }
+
+    const entry = log.problemsSolved.find((p) => p.titleSlug === titleSlug);
+    if (!entry) {
+      return res.status(404).json({
+        success: false,
+        error: "Problem not found in this log",
+        statusCode: 404,
+      });
+    }
+
+    if (typeof isFavorite === "boolean") entry.isFavorite = isFavorite;
+    if (typeof solution === "string") entry.solution = solution;
+    if (typeof notes === "string") entry.notes = notes;
+
+    await log.save();
+
+    res.status(200).json({
+      success: true,
+      data: entry,
+      message: "Problem updated",
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// ── MARK A FAVORITED PROBLEM AS REVISED TODAY ─────────────
+export const markRevised = async (req, res, next) => {
+  try {
+    const { date, titleSlug } = req.params;
+
+    const log = await DailyLog.findOne({ user: req.user._id, date });
+    if (!log) {
+      return res.status(404).json({
+        success: false,
+        error: "No log found for this date",
+        statusCode: 404,
+      });
+    }
+
+    const entry = log.problemsSolved.find((p) => p.titleSlug === titleSlug);
+    if (!entry) {
+      return res.status(404).json({
+        success: false,
+        error: "Problem not found in this log",
+        statusCode: 404,
+      });
+    }
+
+    entry.lastRevisedAt = new Date();
+    await log.save();
+
+    res.status(200).json({ success: true, data: entry, message: "Marked as revised" });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// ── GET REVISION QUEUE (all favorited problems, oldest revised first) ─
+export const getFavorites = async (req, res, next) => {
+  try {
+    const logs = await DailyLog.find({
+      user: req.user._id,
+      "problemsSolved.isFavorite": true,
+    }).select("date problemsSolved");
+
+    const favorites = [];
+    logs.forEach((log) => {
+      log.problemsSolved.forEach((p) => {
+        if (p.isFavorite) {
+          favorites.push({
+            titleSlug: p.titleSlug,
+            title: p.title,
+            difficulty: p.difficulty,
+            topics: p.topics,
+            notes: p.notes,
+            solution: p.solution,
+            solvedAt: p.solvedAt,
+            lastRevisedAt: p.lastRevisedAt,
+            loggedDate: log.date,
+          });
+        }
+      });
+    });
+
+    // Never-revised problems first, then oldest-revised first
+    favorites.sort((a, b) => {
+      if (!a.lastRevisedAt && !b.lastRevisedAt) return new Date(a.solvedAt) - new Date(b.solvedAt);
+      if (!a.lastRevisedAt) return -1;
+      if (!b.lastRevisedAt) return 1;
+      return new Date(a.lastRevisedAt) - new Date(b.lastRevisedAt);
+    });
+
+    res.status(200).json({ success: true, data: favorites, count: favorites.length });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // ── UPDATE MOOD FOR A DATE ────────────────────────────────
 export const updateMood = async (req, res, next) => {
   try {

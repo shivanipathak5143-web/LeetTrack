@@ -1,4 +1,4 @@
-import { Zap, Flame, Trophy } from 'lucide-react';
+import { Flame, Trophy } from 'lucide-react';
 
 export default function StreakCard({ current = 0, longest = 0, lastSolved }) {
   return (
@@ -11,13 +11,13 @@ export default function StreakCard({ current = 0, longest = 0, lastSolved }) {
       </div>
 
       <div style={{ display: 'flex', gap: 20 }}>
-        <div style={{ flex: 1, textAlign: 'center', padding: '12px', background: 'var(--yellow-dim)', borderRadius: 8, border: '1px solid rgba(242,184,76,0.2)' }}>
+        <div style={{ flex: 1, textAlign: 'center', padding: '12px', background: 'var(--yellow-dim)', borderRadius: 8, border: '1px solid rgba(160,106,12,0.2)' }}>
           <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 36, color: 'var(--yellow)', letterSpacing: '-0.03em', lineHeight: 1 }}>
             {current}
           </div>
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--text-muted)', marginTop: 4 }}>CURRENT</div>
         </div>
-        <div style={{ flex: 1, textAlign: 'center', padding: '12px', background: 'var(--yellow-dim)', borderRadius: 8, border: '1px solid rgba(242,184,76,0.2)' }}>
+        <div style={{ flex: 1, textAlign: 'center', padding: '12px', background: 'var(--yellow-dim)', borderRadius: 8, border: '1px solid rgba(160,106,12,0.2)' }}>
           <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 36, color: 'var(--yellow)', letterSpacing: '-0.03em', lineHeight: 1 }}>
             {longest}
           </div>

@@ -6,7 +6,7 @@ export default function StatsCard({ title, value, subtitle, icon: Icon, color = 
     green: { bg: 'var(--green-dim)', color: 'var(--green)' },
     yellow: { bg: 'var(--yellow-dim)', color: 'var(--yellow)' },
     red: { bg: 'var(--red-dim)', color: 'var(--red)' },
-    orange: { bg: 'rgba(251, 146, 60, 0.1)', color: 'var(--orange)' },
+    orange: { bg: 'rgba(156, 85, 43, 0.15)', color: 'var(--orange)' },
   };
   const c = colorMap[color] || colorMap.accent;
 

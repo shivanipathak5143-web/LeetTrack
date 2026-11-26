@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
 import { Plus, Trash2, MessageSquare } from 'lucide-react';
 import { getAllChats, deleteChat } from '../../api/chatAPI';
+import { useToast } from '../../context/ToastContext';
 
 export default function ChatSidebar({ activeSession, onSelect, onNew }) {
   const [chats, setChats] = useState([]);
   const [loading, setLoading] = useState(true);
+  const toast = useToast();
 
   const fetchChats = async () => {
     try {
@@ -25,7 +27,9 @@ export default function ChatSidebar({ activeSession, onSelect, onNew }) {
       await deleteChat(id);
       setChats(prev => prev.filter(c => c.id !== id));
       if (activeSession === id) onNew();
-    } catch {}
+    } catch {
+      toast.error('Could not delete that chat — try again');
+    }
   };
 
   return (

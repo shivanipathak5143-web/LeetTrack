@@ -2,12 +2,20 @@ import { useState, useEffect } from 'react';
 import {
   RadarChart, Radar, PolarGrid, PolarAngleAxis,
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
-  PieChart, Pie, Cell, Legend,
+  PieChart, Pie, Cell, Legend, AreaChart, Area, CartesianGrid,
 } from 'recharts';
 import { getDashboard, getTopicBreakdown, getDifficultyBreakdown, getProgressChart, getWeakSpots } from '../api/statsAPI';
 import Loader from '../components/ui/Loader';
+import { format, parseISO } from 'date-fns';
 
-const PIE_COLORS = ['#4ade9a', '#f2b84c', '#f2694c'];
+const PERIODS = [
+  { key: 'week', label: '7d' },
+  { key: 'month', label: '30d' },
+  { key: '3months', label: '90d' },
+  { key: 'year', label: '1y' },
+];
+
+const PIE_COLORS = ['#3f6b34', '#a06a0c', '#a13a34'];
 
 const CustomTooltip = ({ active, payload, label }) => {
   if (active && payload?.length) {
@@ -31,6 +39,9 @@ export default function Stats() {
   const [difficulty, setDifficulty] = useState(null);
   const [weakSpots, setWeakSpots] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [progress, setProgress] = useState([]);
+  const [progressPeriod, setProgressPeriod] = useState('month');
+  const [progressLoading, setProgressLoading] = useState(true);
 
   useEffect(() => {
     const load = async () => {
@@ -55,6 +66,16 @@ export default function Stats() {
     };
     load();
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    setProgressLoading(true);
+    getProgressChart(progressPeriod)
+      .then(({ data }) => { if (!cancelled) setProgress(data.data || []); })
+      .catch(() => { if (!cancelled) setProgress([]); })
+      .finally(() => { if (!cancelled) setProgressLoading(false); });
+    return () => { cancelled = true; };
+  }, [progressPeriod]);
 
   if (loading) {
     return (
@@ -82,7 +103,7 @@ export default function Stats() {
       <p className="page-subtitle">Deep dive into your performance metrics</p>
 
       {/* Summary row */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginBottom: 28 }}>
+      <div className="grid-4" style={{ marginBottom: 28 }}>
         {[
           { label: 'Total Solved', value: stats?.totalSolved || 0, color: 'var(--accent)' },
           { label: 'Easy', value: stats?.easySolved || 0, color: 'var(--green)' },
@@ -100,7 +121,66 @@ export default function Stats() {
         ))}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: 20 }}>
+      {/* Cumulative progress */}
+      <div className="card" style={{ marginBottom: 20 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', gap: 10 }}>
+          <div style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 16 }}>
+            Progress over time
+          </div>
+          <div style={{ display: 'flex', gap: 4 }}>
+            {PERIODS.map(p => (
+              <button
+                key={p.key}
+                onClick={() => setProgressPeriod(p.key)}
+                style={{
+                  padding: '5px 12px', borderRadius: 7, fontSize: 12.5, fontWeight: 600,
+                  cursor: 'pointer', transition: 'all 0.15s',
+                  background: progressPeriod === p.key ? 'var(--accent)' : 'transparent',
+                  color: progressPeriod === p.key ? 'var(--accent-ink)' : 'var(--text-muted)',
+                  border: `1px solid ${progressPeriod === p.key ? 'var(--accent)' : 'var(--border)'}`,
+                }}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {progressLoading ? (
+          <div className="skeleton" style={{ height: 220, borderRadius: 8 }} />
+        ) : progress.length === 0 || progress.every(p => p.daily === 0) ? (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 220, color: 'var(--text-muted)', fontSize: 13 }}>
+            No problems logged in this window yet
+          </div>
+        ) : (
+          <ResponsiveContainer width="100%" height={240}>
+            <AreaChart data={progress} margin={{ left: -20, right: 10, top: 6, bottom: 0 }}>
+              <defs>
+                <linearGradient id="progressFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--accent)" stopOpacity={0.35} />
+                  <stop offset="100%" stopColor="var(--accent)" stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
+              <XAxis
+                dataKey="date"
+                tickFormatter={(d) => format(parseISO(d), progressPeriod === 'year' ? 'MMM' : 'MMM d')}
+                tick={{ fontFamily: 'var(--font-mono)', fontSize: 11, fill: 'var(--text-muted)' }}
+                minTickGap={30}
+              />
+              <YAxis tick={{ fontFamily: 'var(--font-mono)', fontSize: 11, fill: 'var(--text-muted)' }} allowDecimals={false} />
+              <Tooltip
+                labelFormatter={(d) => format(parseISO(d), 'MMM d, yyyy')}
+                formatter={(value, name) => [value, name === 'cumulative' ? 'Total solved' : 'Solved that day']}
+                contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 8, fontFamily: 'var(--font-mono)', fontSize: 12 }}
+              />
+              <Area type="monotone" dataKey="cumulative" stroke="var(--accent)" strokeWidth={2} fill="url(#progressFill)" />
+            </AreaChart>
+          </ResponsiveContainer>
+        )}
+      </div>
+
+      <div className="grid-2" style={{ marginBottom: 20 }}>
         {/* Difficulty pie */}
         <div className="card">
           <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 15, marginBottom: 20 }}>
