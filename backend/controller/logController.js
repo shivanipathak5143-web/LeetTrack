@@ -1,7 +1,6 @@
 import DailyLog from "../models/DailyLog.js";
 import User from "../models/User.js";
 import { getTodayString, getLastNDays, calculateStreak, aggregateLogs, getPagination } from "../utils/helpers.js";
-
 export const logProblem = async (req, res, next) => {
     try {
         const {
@@ -61,7 +60,6 @@ export const logProblem = async (req, res, next) => {
       solvedAt: new Date(),
     });
  
-    // Check if daily goal is met
     const user = await User.findById(req.user._id);
     log.goalMet = log.problemsSolved.length >= user.dailyGoal;
  
@@ -122,7 +120,6 @@ export const removeLoggedProblem = async (req, res, next) => {
   }
 };
  
-// ── GET TODAY'S LOG ───────────────────────────────────────
 export const getTodayLog = async (req, res, next) => {
   try {
     const today = getTodayString();
@@ -149,7 +146,6 @@ export const getTodayLog = async (req, res, next) => {
   }
 };
  
-// ── GET LOG BY DATE ───────────────────────────────────────
 export const getLogByDate = async (req, res, next) => {
   try {
     const { date } = req.params;
@@ -174,7 +170,6 @@ export const getLogByDate = async (req, res, next) => {
   }
 };
  
-// ── GET LOG HISTORY (paginated) ───────────────────────────
 export const getLogHistory = async (req, res, next) => {
   try {
     const { page, limit, skip } = getPagination(req.query);
@@ -200,12 +195,10 @@ export const getLogHistory = async (req, res, next) => {
   }
 };
  
-// ── GET STREAK INFO ───────────────────────────────────────
 export const getStreakInfo = async (req, res, next) => {
   try {
     const user = await User.findById(req.user._id);
  
-    // Get all dates where goal was met or at least 1 problem solved
     const activeLogs = await DailyLog.find({
       user: req.user._id,
       totalSolvedOnDate: { $gt: 0 },
