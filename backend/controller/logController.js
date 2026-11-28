@@ -275,7 +275,6 @@ export const getActivityGrid = async (req, res, next) => {
   }
 };
  
-// ── GET WEEKLY / MONTHLY SUMMARY ──────────────────────────
 export const getSummary = async (req, res, next) => {
   try {
     const { period = "week" } = req.query;
@@ -316,7 +315,6 @@ export const getSummary = async (req, res, next) => {
   }
 };
  
-// ── UPDATE A LOGGED PROBLEM (favorite / solution / notes) ─
 export const updateLoggedProblem = async (req, res, next) => {
   try {
     const { date, titleSlug } = req.params;
