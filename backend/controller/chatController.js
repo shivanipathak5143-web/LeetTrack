@@ -11,8 +11,7 @@ dotenv.config();
 const GROQ_API = "https://api.groq.com/openai/v1/chat/completions";
 
 // You can change model here
-const MODEL = "groq/compound-mini";
-
+const MODEL = "openai/gpt-oss-120b";
 // Max characters kept per historical message before sending to Groq
 // (prevents huge past AI replies from blowing up the request payload)
 const MAX_MSG_CHARS = 1200;
