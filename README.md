@@ -13,7 +13,7 @@ Track your DSA journey, visualize your growth, and get personalized coaching fro
 ![JWT](https://img.shields.io/badge/JWT-black?style=flat\&logo=JSON%20web%20tokens)
 ![Groq](https://img.shields.io/badge/Groq-F55036?style=flat\&logo=groq\&logoColor=white)
 
-### 🚀 [Live Demo](http://56.228.2.41/)
+### 🚀 [Live Demo](https://leettrack-frontend-xnkz.onrender.com)
 
 </div>
 
@@ -45,8 +45,8 @@ LeetTrack is a full-stack application built for anyone serious about mastering D
 
 ```bash
 # Clone
-git clone https://github.com/your-username/leettrack.git
-cd leettrack
+git clone https://github.com/shivanipathak5143-web/LeetTrack.git
+cd LeetTrack
 
 # Install backend
 cd backend && npm install
@@ -59,7 +59,7 @@ cd ../frontend && npm install
 
 ```env
 PORT=5000
-MONGO_URI=your_mongodb_connection_string
+MONGODB_URI=your_mongodb_connection_string
 JWT_SECRET=your_jwt_secret
 GROQ_API_KEY=your_groq_api_key
 ```
@@ -74,8 +74,18 @@ VITE_API_URL=http://localhost:5000/api
 
 ```bash
 # Terminal 1
-cd backend && npm run dev
+cd backend && npm start
 
 # Terminal 2
 cd frontend && npm run dev
 ```
+
+## Deployment
+
+LeetTrack is hosted on Render, with the database on MongoDB Atlas.
+
+- **Frontend:** a Render static site built from `frontend/`. A rewrite rule forwards `/api/*` to the backend.
+- **Backend:** a Render web service that runs `node server.js` from `backend/`.
+- **Auto-deploy:** Render redeploys when changes are pushed to `main`.
+
+The free backend sleeps when idle, so the first request can take about a minute.
