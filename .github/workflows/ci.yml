@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check backend
+        working-directory: backend
+        run: |
+          npm install
+          node --check server.js
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          npm install
+          npm run build
+          
