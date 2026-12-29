@@ -15,7 +15,6 @@
     "express-validator": "^7.3.2",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.6.2",
-    "mongose": "^0.0.2-security",
     "nodemon": "^3.1.14"
   }
 }
