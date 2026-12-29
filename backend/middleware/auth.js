@@ -12,10 +12,6 @@ const protect = async (req, res, next) => {
       // Extract token
       token = req.headers.authorization.split(" ")[1];
 
-      // 🔥 Debug (remove in production)
-      console.log("TOKEN:", token);
-      console.log("JWT_SECRET (VERIFY):", process.env.JWT_SECRET);
-
       // Verify token
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
